@@ -22,18 +22,14 @@ End-to-end machine fault prediction and workflow optimizer. Built with **C** (se
 ```
 smart_production/
 ├── generate_data.py          ← Python data generator (no gcc needed)
-├── c_module/
-│   ├── sensor_sim.c          ← C data generator (advanced, needs gcc)
-│   └── Makefile
-├── ml/
-│   ├── data_loader.py        ← CSV loading + feature engineering
-│   ├── model.py              ← Random Forest (main model)
-│   ├── model_xgb.py          ← All 3 models: LR / RF / XGBoost + optimization logic
-│   └── optimizer.py          ← OEE, bottleneck detection, workflow suggestions
-├── dashboard/
-│   └── app.py                ← Streamlit 4-page dashboard
-├── api/
-│   └── flask_api.py          ← Optional Flask REST API
+├── sensor_sim.c              ← C data generator (needs gcc)
+├── Makefile
+├── data_loader.py            ← CSV loading and feature engineering
+├── model.py                  ← Random Forest persisted for the dashboard/API
+├── model_xgb.py              ← LR/RF/XGBoost comparison
+├── optimizer.py              ← OEE and workflow suggestions
+├── app.py                    ← Streamlit dashboard
+├── flask_api.py              ← Optional Flask REST API
 ├── data/                     ← CSV goes here (gitignored)
 ├── models/                   ← .pkl models go here (gitignored)
 ├── requirements.txt
@@ -60,20 +56,20 @@ python generate_data.py
 
 **Option B: C module (faster, more realistic)**
 ```bash
-cd c_module && make run && cd ..
+make run
 ```
 
 ### Step 3 — Train the model
 
 ```bash
 # Train all three models and compare
-python ml/model_xgb.py --model all
+python model_xgb.py --model all
 
 # Or just Random Forest (best results)
-python ml/model_xgb.py --model rf
+python model_xgb.py --model rf
 
 # Or XGBoost (needs: pip install xgboost)
-python ml/model_xgb.py --model xgb
+python model_xgb.py --model xgb
 ```
 
 You will see printed output like:
@@ -84,10 +80,12 @@ You will see printed output like:
 [Drill_E]    LOW RISK (12%) -- Normal operation. No action needed.
 ```
 
+Before using the dashboard or REST API, train and save their model with `python model.py train`.
+
 ### Step 4 — Launch the dashboard
 
 ```bash
-streamlit run dashboard/app.py
+streamlit run app.py
 ```
 
 Open http://localhost:8501
@@ -95,7 +93,7 @@ Open http://localhost:8501
 ### Step 5 (optional) — REST API
 
 ```bash
-python api/flask_api.py
+python flask_api.py
 
 # Test:
 curl -X POST http://localhost:5000/predict \
